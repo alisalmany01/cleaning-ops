@@ -1,26 +1,38 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-ink: #121417;
+  --color-mute: #545c68;
+  --color-panel: #f1f3f6;
+  --color-line: #d9dde3;
+  --color-brand: #1946d1;
+  --color-deep: #0f2a7a;
+  --color-hv: #ff6a13;
+  --color-ok: #0f7a43;
+  --color-warn: #a15c00;
+  --color-bad: #b3261e;
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+html { -webkit-text-size-adjust: 100%; }
+body { background: #fff; color: var(--color-ink); }
+:focus-visible { outline: 3px solid var(--color-hv); outline-offset: 2px; }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@utility btn { @apply inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-lg border border-line bg-white font-semibold text-sm hover:bg-panel disabled:opacity-50 disabled:cursor-not-allowed; }
+@utility btn-pri { @apply btn bg-brand border-brand text-white hover:bg-deep; }
+@utility btn-hv { @apply btn bg-hv border-hv text-[#1a0d00] hover:brightness-95; }
+@utility btn-ok { @apply btn bg-ok border-ok text-white hover:brightness-110; }
+@utility btn-bad { @apply btn bg-white border-bad text-bad hover:bg-red-50; }
+@utility card { @apply bg-panel rounded-2xl p-5; }
+@utility card-w { @apply bg-white border border-line rounded-2xl p-5; }
+@utility input { @apply w-full min-h-11 px-3 py-2 rounded-lg border border-line bg-white text-base; }
+@utility label { @apply grid gap-1.5 text-sm font-medium; }
+@utility h1 { @apply text-2xl md:text-3xl font-extrabold tracking-tight; }
+@utility h2 { @apply text-lg font-bold; }
+@utility tbl {
+  @apply w-full text-sm border-collapse;
+  & th { @apply text-left font-semibold text-mute py-2 px-3 border-b border-line whitespace-nowrap; }
+  & td { @apply py-2.5 px-3 border-b border-line align-top; }
+  & tr:last-child td { @apply border-b-0; }
 }
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+@media print { nav, aside { display: none !important; } }

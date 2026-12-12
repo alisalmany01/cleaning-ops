@@ -1,0 +1,360 @@
+// Database schema for the post-construction cleaning ops platform.
+// Local development uses SQLite. For production switch provider to "postgresql"
+// and set DATABASE_URL; the schema avoids SQLite-only features.
+// Fields documented as "JSON" are stored as text and parsed in src/lib/json.ts.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Settings {
+  id                  Int     @id @default(1)
+  companyName         String  @default("[Company name]")
+  geofenceMeters      Int     @default(10)
+  overrideFallbackMin Int     @default(20)
+  // "office_approval" = every lead override needs office approval (first 2-3 months)
+  // "trusted_leads"   = leads marked trusted sign off alone, office spot-checks
+  overrideMode        String  @default("office_approval")
+  hstRate             Float   @default(0.13)
+  depositRate         Float   @default(0.25)
+  bonusTiers          String  @default("[{\"name\":\"Bronze\",\"min\":120,\"amount\":null},{\"name\":\"Silver\",\"min\":200,\"amount\":null},{\"name\":\"Gold\",\"min\":300,\"amount\":null}]") // JSON
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  phone        String?
+  passwordHash String
+  // office | lead | crew | client
+  role         String
+  // crew ladder: crew | senior | lead | trusted_lead
+  level        String?
+  trusted      Boolean  @default(false)
+  company      String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  clientJobs   Job[]            @relation("ClientJobs")
+  ledJobs      Job[]            @relation("LeadJobs")
+  crewOn       JobCrew[]
+  checkIns     CheckIn[]
+  photos       Photo[]          @relation("PhotoTaker")
+  overrides    Override[]       @relation("OverrideLead")
+  decided      Override[]       @relation("OverrideDecider")
+  scans        EquipmentScan[]
+  messages     Message[]
+  credits      CreditEvent[]
+  training     TrainingProgress[]
+  walkthroughs Walkthrough[]
+}
+
+model Site {
+  id        String  @id @default(cuid())
+  address   String
+  unit      String?
+  city      String
+  lat       Float?
+  lng       Float?
+  // token printed on the QR door sign, used when GPS is weak indoors
+  qrToken   String  @unique @default(cuid())
+  access    String?
+  parking   String?
+  jobs      Job[]
+}
+
+model Job {
+  id              String    @id @default(cuid())
+  code            String    @unique // PC-####
+  clientId        String
+  client          User      @relation("ClientJobs", fields: [clientId], references: [id])
+  siteId          String
+  site            Site      @relation(fields: [siteId], references: [id])
+  sector          String    // residential | commercial
+  propertyType    String
+  phase           String    // rough | final | touchup | full
+  condition       String    // light | standard | heavy
+  sqft            Int
+  floors          Int       @default(1)
+  rooms           String    // JSON {bed,bath,powder,kitchen,living,common}
+  windows         Int       @default(0)
+  extras          String    @default("[]") // JSON string[]
+  elevator        Boolean   @default(false)
+  afterHours      Boolean   @default(false)
+  scopeNotes      String?
+  aiScan          String?   // JSON result of the AI site scan on intake photos
+  // requested > quoted > booked > scheduled > in_progress > qc_review > complete > invoiced > paid > reviewed
+  status          String    @default("requested")
+  requestedDate   DateTime?
+  arrivalWindow   String?
+  scheduledStart  DateTime?
+  quoteLow        Int?      // cents
+  quoteHigh       Int?
+  quoteTotal      Int?      // cents, before HST
+  quoteLines      String?   // JSON [label, cents][]
+  crewSize        Int?
+  estHours        Float?
+  leadId          String?
+  lead            User?     @relation("LeadJobs", fields: [leadId], references: [id])
+  signedOffAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  crew         JobCrew[]
+  roomsList    Room[]
+  photos       Photo[]
+  checkIns     CheckIn[]
+  kit          KitItem[]
+  messages     Message[]
+  invoices     Invoice[]
+  payments     Payment[]
+  review       Review?
+  walkthrough  Walkthrough?
+  equipment    Equipment[]
+  scans        EquipmentScan[]
+  credits      CreditEvent[]
+  damage       DamageNote[]
+}
+
+model JobCrew {
+  jobId  String
+  userId String
+  job    Job    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id])
+  @@id([jobId, userId])
+}
+
+model Room {
+  id       String    @id @default(cuid())
+  jobId    String
+  job      Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  name     String
+  kind     String    // kitchen | bath | powder | bed | living | common | stairs | other
+  order    Int       @default(0)
+  sections Section[]
+  photos   Photo[]
+}
+
+model Section {
+  id       String  @id @default(cuid())
+  roomId   String
+  room     Room    @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  name     String
+  order    Int     @default(0)
+  // todo | reclean | pass | override_pending | override_approved | override_rejected
+  status   String  @default("todo")
+  tries    Int     @default(0)
+  photos   Photo[]
+  override Override?
+}
+
+model Photo {
+  id          String    @id @default(cuid())
+  jobId       String
+  job         Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  roomId      String?
+  room        Room?     @relation(fields: [roomId], references: [id])
+  sectionId   String?
+  section     Section?  @relation(fields: [sectionId], references: [id])
+  // client_intake | before | progress | after | issue | damage
+  stage       String
+  path        String
+  takenById   String?
+  takenBy     User?     @relation("PhotoTaker", fields: [takenById], references: [id])
+  takenAt     DateTime  @default(now())
+  qcResult    String?   // pass | reclean_required
+  qcFindings  String?   // JSON [{issue, fix}]
+  qcSource    String?   // claude model id, or "demo"
+  caption     String?
+}
+
+model Override {
+  id          String    @id @default(cuid())
+  sectionId   String    @unique
+  section     Section   @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  leadId      String
+  lead        User      @relation("OverrideLead", fields: [leadId], references: [id])
+  reason      String
+  // pending | approved | rejected | auto_approved (20-min fallback) | trusted (lead signs alone)
+  status      String    @default("pending")
+  fallbackAt  DateTime
+  decidedById String?
+  decidedBy   User?     @relation("OverrideDecider", fields: [decidedById], references: [id])
+  decidedAt   DateTime?
+  officeNote  String?
+  createdAt   DateTime  @default(now())
+}
+
+model CheckIn {
+  id        String   @id @default(cuid())
+  jobId     String
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  at        DateTime @default(now())
+  method    String   // gps | qr
+  lat       Float?
+  lng       Float?
+  accuracyM Float?
+  distanceM Float?
+  accepted  Boolean
+  late      Boolean  @default(false)
+}
+
+model DamageNote {
+  id      String   @id @default(cuid())
+  jobId   String
+  job     Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  note    String
+  photoId String?
+  at      DateTime @default(now())
+}
+
+model Equipment {
+  id         String    @id @default(cuid())
+  tag        String    @unique // printed on QR tag, e.g. VAC-01
+  name       String
+  kind       String
+  condition  String    @default("Good")
+  notes      String?
+  jobId      String?   // job it's currently out on, null = shop
+  job        Job?      @relation(fields: [jobId], references: [id])
+  location   String    @default("Shop")
+  lastScanAt DateTime?
+  scans      EquipmentScan[]
+}
+
+model EquipmentScan {
+  id          String    @id @default(cuid())
+  equipmentId String
+  equipment   Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  jobId       String?
+  job         Job?      @relation(fields: [jobId], references: [id])
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  direction   String    // out | in
+  at          DateTime  @default(now())
+}
+
+model Supply {
+  id        String    @id @default(cuid())
+  name      String
+  brand     String?
+  usedFor   String
+  unit      String    @default("each")
+  onHand    Int
+  reorderAt Int
+  safety    String?   // e.g. "Tile only, never on stone"
+  kitItems  KitItem[]
+}
+
+model KitItem {
+  id       String  @id @default(cuid())
+  jobId    String
+  job      Job     @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  supplyId String?
+  supply   Supply? @relation(fields: [supplyId], references: [id])
+  name     String
+  qty      String
+  packed   Boolean @default(false)
+}
+
+model Walkthrough {
+  id         String    @id @default(cuid())
+  jobId      String    @unique
+  job        Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  checklist  String    // JSON {label, done}[]
+  signedById String?
+  signedBy   User?     @relation(fields: [signedById], references: [id])
+  signedAt   DateTime?
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  jobId     String
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  body      String
+  internal  Boolean  @default(false) // staff-only notes
+  createdAt DateTime @default(now())
+}
+
+model Invoice {
+  id        String    @id @default(cuid())
+  number    String    @unique
+  jobId     String
+  job       Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  lines     String    // JSON [label, cents][]
+  subtotal  Int
+  hst       Int
+  total     Int
+  credited  Int       @default(0) // deposit already paid
+  balance   Int
+  status    String    @default("sent") // draft | sent | paid
+  issuedAt  DateTime  @default(now())
+  dueAt     DateTime?
+  paidAt    DateTime?
+}
+
+model Payment {
+  id       String   @id @default(cuid())
+  jobId    String
+  job      Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  kind     String   // deposit | balance
+  amount   Int      // cents incl. HST
+  provider String   // stripe | test
+  ref      String?
+  at       DateTime @default(now())
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  jobId     String   @unique
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  rating    Int
+  body      String?
+  createdAt DateTime @default(now())
+}
+
+model TrainingModule {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  summary   String
+  body      String
+  minutes   Int
+  required  Boolean  @default(true)
+  forLevel  String   @default("crew")
+  refreshDays Int?
+  quiz      String?  // JSON {q, options[], answer}
+  progress  TrainingProgress[]
+}
+
+model TrainingProgress {
+  id          String         @id @default(cuid())
+  userId      String
+  user        User           @relation(fields: [userId], references: [id])
+  moduleId    String
+  module      TrainingModule @relation(fields: [moduleId], references: [id])
+  status      String         // not_started | done
+  completedAt DateTime?
+  dueAt       DateTime?
+  @@unique([userId, moduleId])
+}
+
+model CreditEvent {
+  id     String   @id @default(cuid())
+  userId String
+  user   User     @relation(fields: [userId], references: [id])
+  jobId  String?
+  job    Job?     @relation(fields: [jobId], references: [id])
+  points Int
+  reason String
+  at     DateTime @default(now())
+}

@@ -27,15 +27,24 @@ Demo sign-ins (password `demo1234` locally, or `SEED_PASSWORD` if set): `office@
 
 `npm run db:seed` resets all data to the demo set. It refuses to run in production.
 
-## Put the private test version online (Render)
+## Put the private test version online (Ionos server)
 
-`render.yaml` describes everything: the web app, the database and a disk for photos.
+Needs an Ubuntu VPS, cloud or dedicated server with root access and about 2 GB of memory. Regular Ionos web hosting can't run it.
 
-1. In Render, choose **New > Blueprint** and pick this repository.
-2. When asked for `SEED_PASSWORD`, enter a strong password of 12 or more characters. It signs in to every test account, so share it only with testers.
-3. Approve. The first deploy creates the tables and loads the demo data. Later deploys keep existing data.
+1. In Ionos, add a DNS **A record** for a subdomain such as `app.example.ca` pointing to the server's IP address, and allow ports 80 and 443 in the server's firewall policy.
+2. Put this repository on the server and run, from its folder:
 
-Pushing to `main` redeploys, with a few seconds of downtime because the photo disk belongs to one server. The site asks search engines not to list it.
+   ```bash
+   sudo ./deploy/install.sh app.example.ca
+   ```
+
+It installs Docker, creates the passwords in `.env`, starts the app, database and HTTPS, loads the demo data, and prints the test accounts' password. It stops without changing anything if another website already uses the server's web ports.
+
+- **Update**: `git pull && sudo docker compose up -d --build`. Existing data is kept.
+- **Backups**: `deploy/backup.sh` runs nightly into `backups/` on the same server. Keep a second copy elsewhere.
+- **Turn on AI**: add `ANTHROPIC_API_KEY=...` to `.env`, then run the update command.
+
+The site asks search engines not to list it.
 
 ## Optional connections (everything works without them)
 

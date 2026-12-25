@@ -1,0 +1,7 @@
+.git
+.next
+node_modules
+storage
+e2e
+.env*
+backups

@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 
 /**
  * Photo storage. Files go to UPLOAD_DIR, which must be a persistent disk
- * in production (see render.yaml), or ./storage/uploads locally. To move to object
+ * in production (see compose.yaml), or ./storage/uploads locally. To move to object
  * storage later, change only saveUpload() and readUpload().
  */
 const ROOT = process.env.UPLOAD_DIR || path.join(process.cwd(), "storage", "uploads");

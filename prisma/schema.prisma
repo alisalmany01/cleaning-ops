@@ -172,6 +172,19 @@ model Photo {
   caption     String?
 }
 
+/// Photo contents, used only when PHOTO_STORE=database.
+model PhotoFile {
+  name      String   @id // matches Photo.path
+  data      Bytes
+  createdAt DateTime @default(now())
+}
+
+/// Server secrets generated on first start when the host doesn't provide them.
+model AppSecret {
+  key   String @id
+  value String
+}
+
 model Override {
   id          String    @id @default(cuid())
   sectionId   String    @unique

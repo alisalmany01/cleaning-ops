@@ -13,4 +13,4 @@ COPY --from=build /app ./
 RUN mkdir -p /data/uploads && chown -R node:node /data
 USER node
 EXPOSE 3000
-CMD ["sh", "-c", "npm run db:deploy && exec node_modules/.bin/next start"]
+CMD ["node", "scripts/start.mjs"]

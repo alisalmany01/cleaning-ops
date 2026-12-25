@@ -64,7 +64,14 @@ export async function requestQuote(fd: FormData) {
   const imgs: { data: Buffer; mediaType: string }[] = [];
   for (const f of fd.getAll("photos") as File[]) {
     if (!f || !f.size) continue;
-    const saved = await saveUpload(f);
+    let saved;
+    try {
+      saved = await saveUpload(f);
+    } catch (e) {
+      // keep the request, and say what is missing where client and office both see it
+      await db.message.create({ data: { jobId: job.id, authorId: u.id, body: `${f.name.slice(0, 60)} was not uploaded: ${e instanceof Error ? e.message : "unknown error"}` } });
+      continue;
+    }
     await db.photo.create({ data: { jobId: job.id, stage: "client_intake", path: saved.path, takenById: u.id, caption: f.name.slice(0, 60) } });
     if (saved.mediaType.startsWith("image/") && saved.mediaType !== "image/heic") imgs.push({ data: saved.buf, mediaType: saved.mediaType });
   }

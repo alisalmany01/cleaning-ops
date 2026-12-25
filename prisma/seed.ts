@@ -29,7 +29,7 @@ async function wipe() {
 
 async function main() {
   if (IF_EMPTY && (await db.user.count()) > 0) return console.log("Database already has data; seed skipped.");
-  if (process.env.NODE_ENV === "production") {
+  if (process.env.NODE_ENV === "production" || process.env.HOSTED || process.env.SQL_HOST) {
     if (!IF_EMPTY) throw new Error("Refusing to wipe a production database.");
     if (PASSWORD.length < 12 || PASSWORD === "demo1234") throw new Error("Set SEED_PASSWORD (12+ characters) before the first deploy.");
   }

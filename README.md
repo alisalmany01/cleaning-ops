@@ -27,6 +27,18 @@ Demo sign-ins (password `demo1234` locally, or `SEED_PASSWORD` if set): `office@
 
 `npm run db:seed` resets all data to the demo set. It refuses to run in production.
 
+## Put the private test version online (Google AI Studio)
+
+AI Studio's free Starter Tier gives a web address and a 1 GB PostgreSQL database, with no permanent disk.
+
+1. In AI Studio's Build mode, import this repository and add a **Cloud SQL (PostgreSQL)** database. Do not let the assistant rewrite the app for Firestore or another framework.
+2. Add one secret, `SEED_PASSWORD`, with 12 or more characters. It signs in to every test account.
+3. Publish. On its first start the app creates its tables, demo data and session key. Later starts keep existing data.
+
+`npm start` and `npm run dev` read the `SQL_HOST`, `SQL_DB_NAME`, `SQL_USER`, `SQL_PASSWORD`, `SQL_ADMIN_USER` and `SQL_ADMIN_PASSWORD` values AI Studio provides. The preview uses the same database as the published app. Open the preview in its own tab, because browsers block sign-in cookies inside the preview pane.
+
+Photos are shrunk in the browser and kept in the database (`PHOTO_STORE=database`), and videos are turned off. At roughly 0.3 to 0.5 MB a photo, 1 GB is enough for testing but not for daily jobs.
+
 ## Put the private test version online (Ionos server)
 
 Needs an Ubuntu VPS, cloud or dedicated server with root access and about 2 GB of memory. Regular Ionos web hosting can't run it.

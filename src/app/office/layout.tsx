@@ -15,9 +15,10 @@ export default async function OfficeLayout({ children }: { children: React.React
   ]);
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[220px_1fr]">
-      <aside className="bg-deep text-white p-4 md:min-h-dvh md:sticky md:top-0 md:self-start flex md:flex-col gap-4 md:gap-6">
+      <aside className="bg-deep text-white p-4 md:min-h-dvh md:sticky md:top-0 md:self-start flex items-center md:items-stretch md:flex-col gap-4 md:gap-6">
         <div className="font-extrabold text-lg leading-tight hidden md:block">{s?.companyName}<span className="block text-xs font-medium text-blue-200">Operations</span></div>
         <OfficeNav approvals={pending + requests} />
+        <form action={logout} className="md:hidden shrink-0"><button className="text-sm underline text-blue-200 min-h-11 whitespace-nowrap">Sign out</button></form>
         <div className="mt-auto hidden md:grid gap-2 text-sm text-blue-100">
           <span>{u.name}</span>
           {!aiLive() && <span className="text-xs text-orange-200">AI in demo mode</span>}

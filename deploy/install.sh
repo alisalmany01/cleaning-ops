@@ -8,7 +8,7 @@ DOMAIN=${1:-}
 [[ $EUID -eq 0 ]] || { echo "Run this with sudo."; exit 1; }
 
 # Never take over a server that already runs websites.
-if ! docker compose ps -q web 2>/dev/null | grep -q . && cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | awk '$4 == "0A" && $2 ~ /:(0050|01BB)$/ {f=1} END {exit !f}'; then
+if ! docker compose ps -q web 2>/dev/null | grep -q . && { cat /proc/net/tcp /proc/net/tcp6 2>/dev/null || true; } | awk '$4 == "0A" && $2 ~ /:(0050|01BB)$/ {f=1} END {exit !f}'; then
   echo "Something on this server already uses the web ports (80/443), so another site may be running here."
   echo "Nothing was changed."
   exit 1

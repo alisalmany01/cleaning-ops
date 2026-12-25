@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
 import { dateTime } from "@/lib/format";
 import { Badge, Stat } from "@/components/ui";
 import { addEquipment, adjustSupply, markEquipmentReturned } from "../actions";
@@ -8,6 +9,7 @@ export const dynamic = "force-dynamic";
 const DONE = ["complete", "invoiced", "paid", "reviewed"];
 
 export default async function Inventory() {
+  await requireUser(["office"]);
   const [eq, supplies] = await Promise.all([
     db.equipment.findMany({ orderBy: { tag: "asc" }, include: { job: { include: { site: true } }, scans: { orderBy: { at: "desc" }, take: 1, include: { user: true } } } }),
     db.supply.findMany({ orderBy: { name: "asc" } }),

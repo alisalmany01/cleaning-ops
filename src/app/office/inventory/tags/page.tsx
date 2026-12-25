@@ -1,11 +1,13 @@
 import QRCode from "qrcode";
 import { db } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
 import { PrintButton } from "@/components/PrintButton";
 
 export const dynamic = "force-dynamic";
 
 /** Printable sheet: one QR per equipment tag, plus a door sign per upcoming site. */
 export default async function Tags() {
+  await requireUser(["office"]);
   const [eq, jobs] = await Promise.all([
     db.equipment.findMany({ orderBy: { tag: "asc" } }),
     db.job.findMany({ where: { status: { in: ["booked", "scheduled", "in_progress"] } }, include: { site: true } }),

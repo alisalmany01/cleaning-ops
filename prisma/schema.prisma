@@ -1,6 +1,5 @@
 // Database schema for the post-construction cleaning ops platform.
-// Local development uses SQLite. For production switch provider to "postgresql"
-// and set DATABASE_URL; the schema avoids SQLite-only features.
+// PostgreSQL everywhere. Change the schema with `npm run db:migrate`, which writes a migration.
 // Fields documented as "JSON" are stored as text and parsed in src/lib/json.ts.
 
 generator client {
@@ -8,7 +7,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 

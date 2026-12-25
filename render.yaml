@@ -1,0 +1,43 @@
+# Render Blueprint: private test version of the app.
+# Reference: https://render.com/docs/blueprint-spec
+databases:
+  - name: cleanops-db
+    plan: 0.1c-256mb
+    region: ohio
+    diskSizeGB: 1
+    postgresMajorVersion: "16"
+    ipAllowList: [] # reachable only from inside Render
+
+services:
+  - type: web
+    name: cleanops
+    runtime: node
+    plan: 0.5c-512mb
+    region: ohio
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: npm ci --include=dev && npm run build
+    preDeployCommand: npm run db:deploy
+    startCommand: npm start
+    healthCheckPath: /api/health
+    disk: # client and crew photos; can grow later, never shrink
+      name: photos
+      mountPath: /var/data
+      sizeGB: 10
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: cleanops-db
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: SEED_PASSWORD # Render asks for this once; it signs in to every test account
+        sync: false
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+      - key: TZ
+        value: America/Toronto
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"

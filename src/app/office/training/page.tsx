@@ -1,9 +1,11 @@
 import { db } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
 import { Badge } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
 export default async function Training() {
+  await requireUser(["office"]);
   const [mods, staff] = await Promise.all([
     db.trainingModule.findMany({ orderBy: { title: "asc" } }),
     db.user.findMany({ where: { role: { in: ["lead", "crew"] }, active: true }, include: { training: true }, orderBy: { name: "asc" } }),

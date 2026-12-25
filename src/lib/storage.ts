@@ -4,11 +4,11 @@ import path from "node:path";
 import crypto from "node:crypto";
 
 /**
- * Photo storage. Local disk for development (./storage/uploads).
- * In production swap this for S3 / Cloudflare R2 / Supabase Storage; callers only
- * use saveUpload() and readUpload().
+ * Photo storage. Files go to UPLOAD_DIR, which must be a persistent disk
+ * in production (see render.yaml), or ./storage/uploads locally. To move to object
+ * storage later, change only saveUpload() and readUpload().
  */
-const ROOT = path.join(process.cwd(), "storage", "uploads");
+const ROOT = process.env.UPLOAD_DIR || path.join(process.cwd(), "storage", "uploads");
 const OK = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "video/mp4", "video/quicktime"]);
 export const MAX_BYTES = 25 * 1024 * 1024;
 

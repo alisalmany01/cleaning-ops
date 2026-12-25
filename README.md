@@ -10,18 +10,32 @@ One web app with three sign-ins:
 
 ## Run it locally
 
-Needs Node 20+.
+Needs Node 20+ and PostgreSQL. If you have Docker, this starts a database:
+
+```bash
+docker run -d --name cleanops-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=cleanops -p 5432:5432 postgres:16
+```
 
 ```bash
 npm install
 cp .env.example .env      # then set SESSION_SECRET to 32+ random characters
-npm run setup             # creates the SQLite database and loads demo data
+npm run setup             # creates the tables and loads demo data
 npm run dev               # http://localhost:3000
 ```
 
-Demo sign-ins (password `demo1234`): `office@demo.test`, `maria@demo.test` (trusted lead), `joe@demo.test` (lead), `dev@demo.test` (crew), `client@demo.test` (builder client). The login page also has one-click demo buttons; set `DEMO_LOGINS=off` to hide them.
+Demo sign-ins (password `demo1234` locally, or `SEED_PASSWORD` if set): `office@demo.test`, `maria@demo.test` (trusted lead), `joe@demo.test` (lead), `dev@demo.test` (crew), `client@demo.test` (builder client). One-click demo buttons show locally (`DEMO_LOGINS=off` hides them) and never show in production unless `DEMO_LOGINS=on`.
 
-`npm run db:seed` resets all data to the demo set.
+`npm run db:seed` resets all data to the demo set. It refuses to run in production.
+
+## Put the private test version online (Render)
+
+`render.yaml` describes everything: the web app, the database and a disk for photos.
+
+1. In Render, choose **New > Blueprint** and pick this repository.
+2. When asked for `SEED_PASSWORD`, enter a strong password of 12 or more characters. It signs in to every test account, so share it only with testers.
+3. Approve. The first deploy creates the tables and loads the demo data. Later deploys keep existing data.
+
+Pushing to `main` redeploys, with a few seconds of downtime because the photo disk belongs to one server. The site asks search engines not to list it.
 
 ## Optional connections (everything works without them)
 
@@ -53,12 +67,16 @@ Demo sign-ins (password `demo1234`): `office@demo.test`, `maria@demo.test` (trus
 
 ## Tested
 
-`e2e/flow.mjs` (kept outside the app) drives the whole loop in a real browser: client quote with photo → office firm price → deposit → schedule lead and crew → QR check-in → 20 section photo checks → lead override → office approval → walkthrough sign-off → invoice paid → review. No browser errors.
+`e2e/flow.mjs` drives the whole loop in a real browser: client quote with photo → office firm price → deposit → schedule lead and crew → QR check-in → 20 section photo checks → lead override → office approval → walkthrough sign-off → invoice paid → review. It needs Playwright, `psql`, a running server and freshly seeded data:
 
-## Before going live (not done yet)
+```bash
+TZ=America/Toronto DATABASE_URL=... BASE_URL=http://localhost:3000 node e2e/flow.mjs
+```
 
-1. **Hosting and database**: switch `provider` to `postgresql` in the schema and point `DATABASE_URL` at a managed Postgres (Neon, Supabase, RDS). Host on Vercel, Render or Fly.
-2. **Photo storage**: swap `src/lib/storage.ts` from local disk to S3 / R2 / Supabase Storage.
+## Before real clients use it (not done yet)
+
+1. **Start clean**: a new database without the demo people and jobs, and a real office account.
+2. **Bigger scale**: move photos to object storage (`src/lib/storage.ts`) before running more than one server.
 3. **Payments**: connect Stripe Checkout and its webhook.
 4. **Accounts**: client self sign-up and password reset (needs an email provider); invite flow for staff.
 5. **Notifications**: SMS or email for quote ready, crew assigned, override waiting, invoice.

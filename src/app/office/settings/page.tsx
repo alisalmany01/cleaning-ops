@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
 import { parse } from "@/lib/json";
 import { saveSettings } from "../actions";
 import type { Tier } from "@/lib/growth";
@@ -7,6 +8,7 @@ import { aiLive, MODEL } from "@/lib/ai";
 export const dynamic = "force-dynamic";
 
 export default async function Settings() {
+  await requireUser(["office"]);
   const s = await db.settings.findUniqueOrThrow({ where: { id: 1 } });
   const tiers = parse<Tier[]>(s.bonusTiers, []);
   return (

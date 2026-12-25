@@ -22,7 +22,7 @@ docker run -d --name cleanops-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=cl
 
 ```bash
 npm install
-cp .env.example .env      # then set SESSION_SECRET to 32+ random characters
+cp .env.example .env      # then uncomment the first three settings and fill in SESSION_SECRET (32+ random characters)
 npm run setup             # creates the tables and loads demo data
 npm run dev               # http://localhost:3000
 ```

@@ -15,7 +15,7 @@ const ITEMS = [
 export function OfficeNav({ approvals }: { approvals: number }) {
   const p = usePathname();
   return (
-    <nav className="flex md:flex-col gap-1 overflow-x-auto" aria-label="Office">
+    <nav className="flex md:flex-col gap-1 overflow-x-auto min-w-0 flex-1 md:flex-none" aria-label="Office">
       {ITEMS.map(([href, label]) => {
         const on = href === "/office" ? p === href : p.startsWith(href);
         return (

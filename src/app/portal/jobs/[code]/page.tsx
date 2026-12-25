@@ -46,8 +46,8 @@ export default async function ClientJob({ params, searchParams }: { params: Prom
         <StatusBadge status={j.status} who="client" />
       </header>
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
-        <div className="grid gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
           {/* Quote / booking */}
           {j.status === "requested" && (
             <section className="card grid gap-2">
@@ -109,7 +109,7 @@ export default async function ClientJob({ params, searchParams }: { params: Prom
               <h2 className="h2">How did we do?</h2>
               <form action={leaveReview} className="grid gap-3">
                 <input type="hidden" name="code" value={j.code} />
-                <fieldset className="flex gap-2" aria-label="Rating">{[5, 4, 3, 2, 1].map((r) => <label key={r} className="flex items-center gap-1 text-sm"><input type="radio" name="rating" value={r} defaultChecked={r === 5} className="size-4" />{"★".repeat(r)}</label>)}</fieldset>
+                <fieldset className="flex flex-wrap gap-x-4 gap-y-2" aria-label="Rating">{[5, 4, 3, 2, 1].map((r) => <label key={r} className="flex items-center gap-1 text-sm"><input type="radio" name="rating" value={r} defaultChecked={r === 5} className="size-4" />{"★".repeat(r)}</label>)}</fieldset>
                 <label className="label">Comments<textarea name="body" className="input" /></label>
                 <button className="btn-pri justify-self-start">Send review</button>
               </form>

@@ -153,7 +153,8 @@ async function seed() {
   }
 
   // ---- Job progress for today's jobs ----
-  async function progress(jobId: string, plan: (room: { name: string; kind: string }, idx: number) => string[] | "all" | "none", taker: string) {
+  async function progress(jobId: string, plan: (room: { name: string; kind: string }, idx: number) => string[] | "all" | "none", taker: string, finished = now) {
+    const before = (m: number) => new Date(+finished - m * 60000);
     const rooms = await db.room.findMany({ where: { jobId }, include: { sections: { orderBy: { order: "asc" } } }, orderBy: { order: "asc" } });
     for (const [i, r] of rooms.entries()) {
       const p = plan(r, i);
@@ -162,8 +163,8 @@ async function seed() {
         if (st === "todo") continue;
         const failedFirst = st === "pass" && Math.random() < 0.22;
         await db.section.update({ where: { id: s.id }, data: { status: st, tries: st === "pass" ? (failedFirst ? 2 : 1) : 2 } });
-        if (failedFirst) await db.photo.create({ data: { jobId, roomId: r.id, sectionId: s.id, stage: "progress", path: "/demo/stain.svg", takenById: taker, takenAt: minsAgo(160 + Math.random() * 60), qcResult: "reclean_required", qcSource: "demo", caption: `${r.name}: ${s.name}`, qcFindings: JSON.stringify([{ issue: "Drywall dust on ledge", where: "top edge", fix: "Damp microfiber, then dry." }]) } });
-        await db.photo.create({ data: { jobId, roomId: r.id, sectionId: s.id, stage: st === "pass" ? "after" : "progress", path: `/demo/${["kitchen", "bath", "bed", "living"].includes(r.kind) ? r.kind : r.kind === "powder" ? "bath" : "living"}.svg`, takenById: taker, takenAt: minsAgo(30 + Math.random() * 120), qcResult: st === "pass" ? "pass" : "reclean_required", qcSource: "demo", caption: `${r.name}: ${s.name}`,
+        if (failedFirst) await db.photo.create({ data: { jobId, roomId: r.id, sectionId: s.id, stage: "progress", path: "/demo/stain.svg", takenById: taker, takenAt: before(160 + Math.random() * 60), qcResult: "reclean_required", qcSource: "demo", caption: `${r.name}: ${s.name}`, qcFindings: JSON.stringify([{ issue: "Drywall dust on ledge", where: "top edge", fix: "Damp microfiber, then dry." }]) } });
+        await db.photo.create({ data: { jobId, roomId: r.id, sectionId: s.id, stage: st === "pass" ? "after" : "progress", path: `/demo/${["kitchen", "bath", "bed", "living"].includes(r.kind) ? r.kind : r.kind === "powder" ? "bath" : "living"}.svg`, takenById: taker, takenAt: before(30 + Math.random() * 120), qcResult: st === "pass" ? "pass" : "reclean_required", qcSource: "demo", caption: `${r.name}: ${s.name}`,
           qcFindings: st === "pass" ? "[]" : JSON.stringify([{ issue: "Water spots on shower glass", where: "lower half", fix: "Mr. Clean Professional Glass & Multi-Surface, squeegee, buff dry." }]) } });
       }
     }
@@ -180,8 +181,8 @@ async function seed() {
   await progress(j1043.id, (r, i) => (i < 2 ? "all" : "none"), lina.id);
   await progress(j1044.id, () => "all", ravi.id);
   await db.walkthrough.update({ where: { jobId: j1044.id }, data: { checklist: JSON.stringify(WALKTHROUGH.map((label, i) => ({ label, done: i < 3 }))) } });
-  await progress(j1037.id, () => "all", ravi.id);
-  await progress(j1038.id, () => "all", dev.id);
+  await progress(j1037.id, () => "all", ravi.id, new Date(+j1037.scheduledStart! + 7 * 36e5));
+  await progress(j1038.id, () => "all", dev.id, new Date(+j1038.scheduledStart! + 7 * 36e5));
   for (const j of [j1037, j1038]) await db.walkthrough.update({ where: { jobId: j.id }, data: { checklist: JSON.stringify(WALKTHROUGH.map((label) => ({ label, done: true }))), signedById: j.leadId, signedAt: new Date(j.scheduledStart!.getTime() + 7 * 36e5) } });
   for (const j of [j1037, j1038]) await db.job.update({ where: { id: j.id }, data: { signedOffAt: new Date(j.scheduledStart!.getTime() + 7 * 36e5) } });
 

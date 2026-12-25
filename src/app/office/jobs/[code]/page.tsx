@@ -55,7 +55,7 @@ export default async function JobDetail({ params }: { params: Promise<{ code: st
       <Link href="/office/jobs" className="text-sm text-brand">← Jobs</Link>
       <header className="flex flex-wrap justify-between gap-4 items-start">
         <div>
-          <p className="text-sm text-mute capitalize">{j.code} · {j.sector} · {PHASES[j.phase]} · {j.propertyType}</p>
+          <p className="text-sm text-mute">{j.code} · <span className="capitalize">{j.sector}</span> · {PHASES[j.phase]} · {j.propertyType}</p>
           <h1 className="h1">{j.site.address}{j.site.unit ? `, ${j.site.unit}` : ""}, {j.site.city}</h1>
           <p className="text-mute text-sm mt-1">
             {j.sqft.toLocaleString("en-CA")} sq ft · {j.floors} floor{j.floors > 1 ? "s" : ""} · {rooms.bed} bed · {rooms.bath + rooms.powder * 0.5} bath · {rooms.kitchen} kitchen · <span className="capitalize">{j.condition}</span> condition

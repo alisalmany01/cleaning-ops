@@ -41,7 +41,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
               <tr key={j.id} className="hover:bg-panel">
                 <td><Link href={`/office/jobs/${j.code}`} className="font-semibold text-brand hover:underline">{j.code}</Link><div className="text-mute">{j.site.address}, {j.site.city}</div></td>
                 <td>{j.client.company ?? j.client.name}</td>
-                <td className="capitalize">{j.sector} · {PHASES[j.phase]}<div className="text-mute">{j.sqft.toLocaleString("en-CA")} sq ft</div></td>
+                <td><span className="capitalize">{j.sector}</span> · {PHASES[j.phase]}<div className="text-mute">{j.sqft.toLocaleString("en-CA")} sq ft</div></td>
                 <td>{date(j.scheduledStart ?? j.requestedDate)}</td>
                 <td>{j.lead?.name ?? "—"}</td>
                 <td className="text-right tabular-nums">{money(j.quoteTotal)}</td>

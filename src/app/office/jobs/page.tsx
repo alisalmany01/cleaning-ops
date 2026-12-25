@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
 import { STATUSES, date, money, PHASES } from "@/lib/format";
 import { StatusBadge, Empty } from "@/components/ui";
 import { goJob } from "../actions";
@@ -7,11 +8,12 @@ import { goJob } from "../actions";
 export const dynamic = "force-dynamic";
 
 export default async function Jobs({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
+  await requireUser(["office"]);
   const { status, q } = await searchParams;
   const jobs = await db.job.findMany({
     where: {
       ...(status ? { status } : {}),
-      ...(q ? { OR: [{ code: { contains: q } }, { site: { address: { contains: q } } }, { site: { city: { contains: q } } }] } : {}),
+      ...(q ? { OR: [{ code: { contains: q, mode: "insensitive" } }, { site: { address: { contains: q, mode: "insensitive" } } }, { site: { city: { contains: q, mode: "insensitive" } } }] } : {}),
     },
     include: { site: true, client: true, lead: true },
     orderBy: [{ scheduledStart: "desc" }],

@@ -1,4 +1,5 @@
-/* Demo data. Run: npm run db:seed  (wipes and recreates everything) */
+/* Demo data. `npm run db:seed` wipes and recreates everything.
+   `--if-empty` (used on deploy) only fills a database that has no users yet. */
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { roomsFor, kitFor, WALKTHROUGH } from "../src/lib/templates";
@@ -11,7 +12,10 @@ const now = new Date();
 const at = (dayOffset: number, h: number, m = 0) => new Date(+torontoDay(dayOffset).start + (h * 60 + m) * 60000);
 const minsAgo = (m: number) => new Date(now.getTime() - m * 60000);
 
-async function main() {
+const IF_EMPTY = process.argv.includes("--if-empty");
+const PASSWORD = process.env.SEED_PASSWORD || "demo1234";
+
+async function wipe() {
   // wipe (order matters for FKs)
   for (const t of [
     "creditEvent", "trainingProgress", "trainingModule", "review", "payment", "invoice", "message", "walkthrough",
@@ -21,9 +25,27 @@ async function main() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (db as any)[t].deleteMany();
   }
+}
+
+async function main() {
+  if (IF_EMPTY && (await db.user.count()) > 0) return console.log("Database already has data; seed skipped.");
+  if (process.env.NODE_ENV === "production" || process.env.HOSTED || process.env.SQL_HOST) {
+    if (!IF_EMPTY) throw new Error("Refusing to wipe a production database.");
+    if (PASSWORD.length < 12 || PASSWORD === "demo1234") throw new Error("Set SEED_PASSWORD (12+ characters) before the first deploy.");
+  }
+  await wipe();
+  try {
+    await seed();
+  } catch (e) {
+    await wipe(); // leave nothing half-filled, so the next run starts clean
+    throw e;
+  }
+}
+
+async function seed() {
   await db.settings.create({ data: { id: 1 } });
 
-  const pw = await bcrypt.hash("demo1234", 10);
+  const pw = await bcrypt.hash(PASSWORD, 10);
   const mk = (email: string, name: string, role: string, extra: Record<string, unknown> = {}) =>
     db.user.create({ data: { email, name, role, passwordHash: pw, ...extra } });
 
@@ -244,7 +266,12 @@ async function main() {
     if (paid) await db.payment.create({ data: { jobId: j.id, kind: "balance", amount: sub + hst - dep, provider: "test", ref: "seed", at: at(-9, 11) } });
   }
   await db.review.create({ data: { jobId: j1038.id, rating: 5, body: "Spotless before our move-in. Crew was careful with the new floors." } });
-  console.log("Seeded. Logins (password demo1234): office@demo.test, maria@demo.test (lead), dev@demo.test (crew), client@demo.test (client)");
+  console.log("Seeded. Logins: office@demo.test, maria@demo.test (lead), dev@demo.test (crew), client@demo.test (client)");
 }
 
-main().finally(() => db.$disconnect());
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  })
+  .finally(() => db.$disconnect());

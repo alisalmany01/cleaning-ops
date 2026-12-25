@@ -1,5 +1,6 @@
+import { photosInDatabase } from "@/lib/storage";
 import { QuoteWizard } from "./QuoteWizard";
 
 export default function QuotePage() {
-  return <QuoteWizard />;
+  return <QuoteWizard video={!photosInDatabase()} />;
 }

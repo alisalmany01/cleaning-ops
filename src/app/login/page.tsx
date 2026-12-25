@@ -3,17 +3,11 @@ export const dynamic = "force-dynamic";
 import { LoginForm } from "./LoginForm";
 import { demoLogin } from "./actions";
 import { db } from "@/lib/db";
-
-const DEMOS = [
-  ["office@demo.test", "Office", "Dashboard, jobs, approvals, inventory, crew"],
-  ["maria@demo.test", "Crew lead", "Maria: check-in, room photos, overrides, sign-off"],
-  ["dev@demo.test", "Crew member", "Dev: today's job, photo checks, gear, training"],
-  ["client@demo.test", "Client", "Builder: quotes, bookings, tracker, invoices"],
-] as const;
+import { DEMO_ACCOUNTS, demoLoginsOn } from "@/lib/demo";
 
 export default async function LoginPage() {
   const s = await db.settings.findUnique({ where: { id: 1 } });
-  const demos = process.env.DEMO_LOGINS !== "off";
+  const demos = demoLoginsOn();
   return (
     <main className="min-h-dvh grid md:grid-cols-2">
       <section className="bg-deep text-white p-8 md:p-14 flex flex-col justify-between gap-8">
@@ -33,7 +27,7 @@ export default async function LoginPage() {
         {demos && (
           <div className="grid gap-2">
             <h3 className="text-sm font-semibold text-mute">Try a demo account</h3>
-            {DEMOS.map(([email, role, desc]) => (
+            {DEMO_ACCOUNTS.map(([email, role, desc]) => (
               <form key={email} action={demoLogin}>
                 <input type="hidden" name="email" value={email} />
                 <button className="w-full text-left card-w !p-3 hover:border-brand flex justify-between items-center gap-3">
@@ -42,7 +36,6 @@ export default async function LoginPage() {
                 </button>
               </form>
             ))}
-            <p className="text-xs text-mute">Demo password for every account: demo1234</p>
           </div>
         )}
       </section>

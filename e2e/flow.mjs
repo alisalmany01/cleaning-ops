@@ -1,20 +1,25 @@
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
-const B = "http://localhost:3000";
-const out = "/home/claude/e2e/shots";
-const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
-const sql = (q) => execFileSync("python3", ["/home/claude/e2e/q.py", q]).toString().trim();
+// Drives the whole job loop against a running server with freshly seeded data.
+// Needs psql, DATABASE_URL, and TZ=America/Toronto to match the server.
+const B = process.env.BASE_URL ?? "http://localhost:3000";
+const PASSWORD = process.env.SEED_PASSWORD ?? "demo1234";
+const out = new URL("./shots", import.meta.url).pathname;
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ["--no-sandbox"] });
+const sql = (q) => execFileSync("psql", [process.env.DATABASE_URL, "-At", "-c", q]).toString().trim();
 const errors = [];
 async function ctx(mobile = false) {
   const c = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1360, height: 900 } });
   const p = await c.newPage();
   p.on("pageerror", (e) => errors.push(`${p.url()}: ${e.message}`));
-  p.on("console", (m) => { if (m.type() === "error") errors.push(`${p.url()}: console ${m.text()}`); });
+  p.on("console", (m) => { if (m.type() === "error" && !m.text().includes("caret-color")) /* added by screenshots */ errors.push(`${p.url()}: console ${m.text()}`); });
   return p;
 }
 async function login(p, email) {
   await p.goto(`${B}/login`);
-  await p.locator("form", { has: p.locator(`input[value="${email}"]`) }).locator("button").click();
+  await p.fill('input[name="email"]', email);
+  await p.fill('input[name="password"]', PASSWORD);
+  await p.getByRole("button", { name: "Sign in", exact: true }).click();
   await p.waitForURL((u) => !u.pathname.startsWith("/login"));
 }
 const shot = (p, n, full = true) => p.screenshot({ path: `${out}/${n}.png`, fullPage: full });
@@ -70,8 +75,8 @@ await of.selectOption('select[name="leadId"]', { label: "Maria L. (trusted)" });
 await of.locator('label', { hasText: "Dev S." }).locator("input").check();
 await of.getByRole("button", { name: "Save" }).first().click();
 await of.waitForLoadState("networkidle");
-console.log("status after schedule", sql(`select status from Job where code='${code}'`));
-const token = sql(`select qrToken from Site s join Job j on j.siteId=s.id where j.code='${code}'`);
+console.log("status after schedule", sql(`select status from "Job" where code='${code}'`));
+const token = sql(`select "qrToken" from "Site" s join "Job" j on j."siteId"=s.id where j.code='${code}'`);
 
 // 5. crew checks in
 const dev = await ctx(true);
@@ -90,15 +95,15 @@ await mcard.getByRole("button", { name: /Scan the site/ }).click();
 await mcard.locator("#qr-typed").fill(token);
 await mcard.getByRole("button", { name: "Enter" }).click();
 await ma.waitForTimeout(1500);
-console.log("checkins", sql(`select count(*) from CheckIn c join Job j on j.id=c.jobId where j.code='${code}' and accepted=1`), "status", sql(`select status from Job where code='${code}'`));
+console.log("checkins", sql(`select count(*) from "CheckIn" c join "Job" j on j.id=c."jobId" where j.code='${code}' and accepted`), "status", sql(`select status from "Job" where code='${code}'`));
 
 // 6. dev photographs every section
 await dev.goto(`${B}/crew/jobs/${code}`);
 await shot(dev, "22-crew-rooms");
-const rooms = sql(`select r.id from Room r join Job j on j.id=r.jobId where j.code='${code}' order by r."order"`).split("\n");
+const rooms = sql(`select r.id from "Room" r join "Job" j on j.id=r."jobId" where j.code='${code}' order by r."order"`).split("\n");
 let firstFail = null;
 for (const rid of rooms) {
-  const secs = sql(`select id from Section where roomId='${rid}' order by "order"`).split("\n");
+  const secs = sql(`select id from "Section" where "roomId"='${rid}' order by "order"`).split("\n");
   for (const sid of secs) {
     await dev.goto(`${B}/crew/jobs/${code}/rooms/${rid}?s=${sid}`);
     await dev.locator('input[type="file"]').setInputFiles("/tmp/photo.jpg");
@@ -111,7 +116,7 @@ for (const rid of rooms) {
   }
 }
 await shot(dev, "24-crew-photo-pass");
-console.log("sections", sql(`select s.status, count(*) from Section s join Room r on r.id=s.roomId join Job j on j.id=r.jobId where j.code='${code}' group by s.status`));
+console.log("sections", sql(`select s.status, count(*) from "Section" s join "Room" r on r.id=s."roomId" join "Job" j on j.id=r."jobId" where j.code='${code}' group by s.status`));
 
 // 7. lead override on the failed section (Maria is trusted but mode is office_approval -> pending)
 await ma.goto(`${B}/crew/jobs/${code}/rooms/${firstFail.rid}?s=${firstFail.sid}`);
@@ -125,7 +130,7 @@ await of.goto(`${B}/office/approvals`);
 await shot(of, "03-office-approvals");
 await of.locator("article", { hasText: code }).getByRole("button", { name: /Approve/ }).click();
 await of.waitForLoadState("networkidle");
-console.log("job status", sql(`select status from Job where code='${code}'`));
+console.log("job status", sql(`select status from "Job" where code='${code}'`));
 
 // 8. walkthrough & sign-off
 await ma.goto(`${B}/crew/jobs/${code}/walkthrough`);
@@ -134,7 +139,7 @@ await ma.waitForTimeout(800);
 await ma.reload();
 await shot(ma, "26-lead-walkthrough");
 await ma.getByRole("button", { name: "Sign off and send to client" }).click();
-await ma.locator("text=/Signed off/").first().waitFor();
+await ma.locator("text=/signed off/i").first().waitFor();
 await shot(ma, "27-lead-signed-off");
 
 // 9. client pays + reviews
@@ -143,8 +148,8 @@ await shot(cl, "15-client-after-photos-invoice");
 await cl.getByRole("button", { name: /^Pay / }).click();
 await cl.waitForLoadState("networkidle");
 await cl.getByRole("button", { name: "Send review" }).click();
-await cl.waitForLoadState("networkidle");
-console.log("final status", sql(`select status from Job where code='${code}'`), "invoice", sql(`select i.status, i.total, i.balance from Invoice i join Job j on j.id=i.jobId where j.code='${code}'`));
+await cl.getByRole("button", { name: "Send review" }).waitFor({ state: "detached" });
+console.log("final status", sql(`select status from "Job" where code='${code}'`), "invoice", sql(`select i.status, i.total, i.balance from "Invoice" i join "Job" j on j.id=i."jobId" where j.code='${code}'`));
 
 // remaining screenshots
 await of.goto(`${B}/office/jobs/${code}`); await shot(of, "04-office-job-detail");

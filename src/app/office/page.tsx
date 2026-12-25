@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
 import { torontoDay, time, date, PHASES, sectionDone } from "@/lib/format";
 import { Stat, StatusBadge, Progress, Badge, Empty } from "@/components/ui";
 import { PassRateChart } from "@/components/PassRateChart";
@@ -7,6 +8,7 @@ import { PassRateChart } from "@/components/PassRateChart";
 export const dynamic = "force-dynamic";
 
 export default async function OfficeToday() {
+  await requireUser(["office"]);
   const { start, end } = torontoDay();
   const jobs = await db.job.findMany({
     where: { scheduledStart: { gte: start, lt: end }, status: { in: ["scheduled", "in_progress", "qc_review", "complete"] } },

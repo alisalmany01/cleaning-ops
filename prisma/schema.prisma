@@ -1,6 +1,5 @@
 // Database schema for the post-construction cleaning ops platform.
-// Local development uses SQLite. For production switch provider to "postgresql"
-// and set DATABASE_URL; the schema avoids SQLite-only features.
+// PostgreSQL everywhere. Change the schema with `npm run db:migrate`, which writes a migration.
 // Fields documented as "JSON" are stored as text and parsed in src/lib/json.ts.
 
 generator client {
@@ -8,7 +7,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -171,6 +170,19 @@ model Photo {
   qcFindings  String?   // JSON [{issue, fix}]
   qcSource    String?   // claude model id, or "demo"
   caption     String?
+}
+
+/// Photo contents, used only when PHOTO_STORE=database.
+model PhotoFile {
+  name      String   @id // matches Photo.path
+  data      Bytes
+  createdAt DateTime @default(now())
+}
+
+/// Server secrets generated on first start when the host doesn't provide them.
+model AppSecret {
+  key   String @id
+  value String
 }
 
 model Override {

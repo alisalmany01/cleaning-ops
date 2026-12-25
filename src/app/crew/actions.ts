@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { distanceM } from "@/lib/geo";
-import { saveUpload } from "@/lib/storage";
+import { saveUpload, readFile } from "@/lib/storage";
 import { checkSectionPhoto, stainHelp, type PhotoCheckT, type StainHelpT } from "@/lib/ai";
 import { award, CREDIT_RULES } from "@/lib/credits";
 import { parse, str } from "@/lib/json";
@@ -180,8 +180,8 @@ export async function askStainHelp(fd: FormData): Promise<(StainHelpT & { ok: tr
     await crewUser();
     const file = fd.get("photo") as File | null;
     if (!file || !file.size) return { ok: false, error: "Take a close-up photo first." };
-    const saved = await saveUpload(file);
-    return { ...(await stainHelp({ data: saved.buf, mediaType: saved.mediaType }, String(fd.get("note") ?? ""))), ok: true };
+    const photo = await readFile(file);
+    return { ...(await stainHelp({ data: photo.buf, mediaType: photo.mediaType }, String(fd.get("note") ?? ""))), ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Something went wrong" };
   }

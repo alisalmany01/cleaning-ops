@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { PhotoInput } from "@/components/PhotoInput";
 import { requireUser } from "@/lib/auth";
 import { sectionDone, time } from "@/lib/format";
 import { Progress, Badge } from "@/components/ui";
@@ -38,7 +39,7 @@ export default async function CrewJob({ params }: { params: Promise<{ code: stri
         <form action={logDamage} className="grid gap-2">
           <input type="hidden" name="code" value={code} />
           <label className="label">What and where<input name="note" className="input" required placeholder="Chip on kitchen island edge" /></label>
-          <label className="label">Photo<input name="photo" type="file" accept="image/*" capture="environment" className="input" /></label>
+          <label className="label">Photo<PhotoInput name="photo" accept="image/*" capture="environment" /></label>
           <button className="btn">Log damage</button>
         </form>
       </section>

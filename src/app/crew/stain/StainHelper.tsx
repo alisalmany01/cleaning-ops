@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { askStainHelp } from "../actions";
+import { shrinkPhoto } from "@/lib/shrink";
 import { DemoNote } from "@/components/ui";
 
 type R = Awaited<ReturnType<typeof askStainHelp>>;
@@ -12,8 +13,8 @@ export function StainHelper({ demo }: { demo: boolean }) {
   const [pending, start] = useTransition();
   const go = (f: File) => {
     setImg(URL.createObjectURL(f)); setRes(null);
-    const fd = new FormData(); fd.set("photo", f); fd.set("note", note);
-    start(async () => setRes(await askStainHelp(fd)));
+    const fd = new FormData(); fd.set("note", note);
+    start(async () => { fd.set("photo", await shrinkPhoto(f)); setRes(await askStainHelp(fd)); });
   };
   return (
     <div className="card-w grid gap-3">

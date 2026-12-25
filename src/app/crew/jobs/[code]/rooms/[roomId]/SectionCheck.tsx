@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { submitSectionPhoto, leadOverride, type PhotoResult } from "@/app/crew/actions";
+import { shrinkPhoto } from "@/lib/shrink";
 import { DemoNote } from "@/components/ui";
 
 type Finding = { issue: string; where?: string; fix: string };
@@ -27,8 +28,7 @@ export function SectionCheck(p: { sectionId: string; sectionName: string; status
     setRes(null);
     const fd = new FormData();
     fd.set("sectionId", p.sectionId);
-    fd.set("photo", f);
-    start(async () => { setRes(await submitSectionPhoto(fd)); router.refresh(); });
+    start(async () => { fd.set("photo", await shrinkPhoto(f)); setRes(await submitSectionPhoto(fd)); router.refresh(); });
   };
 
   return (

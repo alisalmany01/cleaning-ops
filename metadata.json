@@ -1,0 +1,5 @@
+{
+  "name": "CleanOps",
+  "description": "Quotes, scheduling, crew check-in, photo quality checks and invoicing for post-construction cleaning.",
+  "requestFramePermissions": ["camera", "geolocation"]
+}

@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { quote, PRICING, CITIES, ROOM_KINDS, withHst, type RoomKey, type Phase, type Condition } from "@/lib/pricing";
 import { money } from "@/lib/format";
+import { PhotoInput } from "@/components/PhotoInput";
 import { requestQuote } from "../actions";
 
 const STEPS = ["Property", "Size and rooms", "Condition and photos", "Date", "Review"];
@@ -13,7 +14,7 @@ function Submit() {
   return <button className="btn-hv" disabled={pending}>{pending ? "Sending and scanning photos…" : "Send request"}</button>;
 }
 
-export function QuoteWizard() {
+export function QuoteWizard({ video }: { video: boolean }) {
   const [step, setStep] = useState(0);
   const [sector, setSector] = useState<"residential" | "commercial">("residential");
   const [phase, setPhase] = useState<Phase>("final");
@@ -96,8 +97,8 @@ export function QuoteWizard() {
           </fieldset>
           <label className="label">Anything else? (trades finished, surfaces to protect, deadlines)<textarea name="scope" className="input" /></label>
           <div className="grid gap-2">
-            <label className="label">Photos or short videos of the site
-              <input name="photos" type="file" accept="image/*,video/mp4,video/quicktime" multiple className="input" onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
+            <label className="label">{video ? "Photos or short videos of the site" : "Photos of the site"}
+              <PhotoInput name="photos" accept={video ? "image/*,video/mp4,video/quicktime" : "image/*"} multiple onFiles={setFiles} />
             </label>
             <p className="text-xs text-mute">Our AI site scan reads the photos for condition and surfaces; the office checks every quote before it&rsquo;s final. {files.length > 0 && `${files.length} file${files.length > 1 ? "s" : ""} ready.`}</p>
           </div>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
 import { time, dateTime } from "@/lib/format";
 import { photoUrl } from "@/lib/storage";
 import { Badge, Empty } from "@/components/ui";
@@ -9,6 +10,7 @@ import { parse } from "@/lib/json";
 export const dynamic = "force-dynamic";
 
 export default async function Approvals() {
+  await requireUser(["office"]);
   const [pending, recent, settings, requests] = await Promise.all([
     db.override.findMany({ where: { status: "pending" }, orderBy: { createdAt: "asc" }, include: { lead: true, section: { include: { photos: { orderBy: { takenAt: "desc" } }, room: { include: { job: { include: { site: true } } } } } } } }),
     db.override.findMany({ where: { status: { not: "pending" } }, orderBy: { decidedAt: "desc" }, take: 15, include: { lead: true, decidedBy: true, section: { include: { room: { include: { job: true } } } } } }),

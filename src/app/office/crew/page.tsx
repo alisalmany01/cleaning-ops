@@ -1,6 +1,7 @@
 import { staffStats, LEVELS, PROMOTION } from "@/lib/growth";
 import { CREDIT_RULES } from "@/lib/credits";
 import { db } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
 import { parse } from "@/lib/json";
 import { Badge } from "@/components/ui";
 import { updateStaff, addStaff } from "../actions";
@@ -10,6 +11,7 @@ import Link from "next/link";
 export const dynamic = "force-dynamic";
 
 export default async function Crew() {
+  await requireUser(["office"]);
   const stats = (await staffStats()).sort((a, b) => b.credits - a.credits);
   const s = await db.settings.findUniqueOrThrow({ where: { id: 1 } });
   const tiers = parse<Tier[]>(s.bonusTiers, []);

@@ -1,0 +1,46 @@
+# The whole site on one server: app, database, and Caddy for HTTPS.
+# deploy/install.sh writes the .env file this reads.
+name: cleanops
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://cleanops:${DB_PASSWORD:?}@db:5432/cleanops
+      SESSION_SECRET: ${SESSION_SECRET:?}
+      SEED_PASSWORD: ${SEED_PASSWORD:?}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEOCODER_URL: ${GEOCODER_URL:-}
+    volumes: [photos:/data/uploads]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      start_period: 60s
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cleanops
+      POSTGRES_DB: cleanops
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U cleanops"]
+      interval: 5s
+      retries: 20
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+volumes:
+  db:
+  photos:
+  caddy:

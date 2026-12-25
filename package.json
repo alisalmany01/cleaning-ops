@@ -16,6 +16,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-socket": "^0.3.5",
     "@prisma/client": "^6.19.3",
     "bcryptjs": "^3.0.3",
     "next": "15.5.29",

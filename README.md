@@ -10,6 +10,10 @@ One web app with three sign-ins:
 
 ## Run it locally
 
+Quickest look, with Node 20+ and nothing else: `npm install && npm run dev`. With no database set, it uses sample data in memory that resets on every start. The same thing happens in an AI Studio preview that has no database.
+
+For a database that keeps its data:
+
 Needs Node 20+ and PostgreSQL. If you have Docker, this starts a database:
 
 ```bash

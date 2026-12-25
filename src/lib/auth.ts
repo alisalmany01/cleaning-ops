@@ -22,8 +22,10 @@ export async function createSession(userId: string) {
   const payload = `${userId}.${exp}`;
   (await cookies()).set(COOKIE, `${payload}.${sign(payload)}`, {
     httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    // The sample-data preview runs inside another site's frame, where browsers drop ordinary cookies.
+    ...(process.env.SAMPLE_DATA
+      ? { sameSite: "none", secure: true, partitioned: true }
+      : { sameSite: "lax", secure: process.env.NODE_ENV === "production" }),
     path: "/",
     maxAge: MAX_AGE,
   });

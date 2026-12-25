@@ -12,7 +12,7 @@ async function ctx(mobile = false) {
   const c = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1360, height: 900 } });
   const p = await c.newPage();
   p.on("pageerror", (e) => errors.push(`${p.url()}: ${e.message}`));
-  p.on("console", (m) => { if (m.type() === "error") errors.push(`${p.url()}: console ${m.text()}`); });
+  p.on("console", (m) => { if (m.type() === "error" && !m.text().includes("caret-color")) /* added by screenshots */ errors.push(`${p.url()}: console ${m.text()}`); });
   return p;
 }
 async function login(p, email) {
@@ -148,7 +148,7 @@ await shot(cl, "15-client-after-photos-invoice");
 await cl.getByRole("button", { name: /^Pay / }).click();
 await cl.waitForLoadState("networkidle");
 await cl.getByRole("button", { name: "Send review" }).click();
-await cl.waitForLoadState("networkidle");
+await cl.getByRole("button", { name: "Send review" }).waitFor({ state: "detached" });
 console.log("final status", sql(`select status from "Job" where code='${code}'`), "invoice", sql(`select i.status, i.total, i.balance from "Invoice" i join "Job" j on j.id=i."jobId" where j.code='${code}'`));
 
 // remaining screenshots

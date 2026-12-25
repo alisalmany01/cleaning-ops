@@ -3,8 +3,10 @@
 //
 // Google AI Studio provides its PostgreSQL as SQL_HOST, SQL_DB_NAME, SQL_USER and
 // SQL_PASSWORD, plus SQL_ADMIN_USER and SQL_ADMIN_PASSWORD for creating tables.
-// Everywhere else, set DATABASE_URL.
+// Everywhere else, set DATABASE_URL. With neither, `npm run dev` uses sample data in
+// memory that resets on every start, and `npm start` refuses to run.
 import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { existsSync } from "node:fs";
 import crypto from "node:crypto";
 import { PrismaClient } from "@prisma/client";
@@ -34,7 +36,18 @@ if (!env.DATABASE_URL && env.SQL_HOST) {
 }
 env.TZ ||= "America/Toronto";
 
-if (env.HOSTED || mode === "start") {
+let sampleDb;
+if (!env.DATABASE_URL && mode === "dev") {
+  const port = "55432";
+  sampleDb = spawn(process.execPath, ["scripts/sample-db.mjs", port], { stdio: ["ignore", "pipe", "inherit"] });
+  const [first] = await Promise.race([once(sampleDb.stdout, "data"), once(sampleDb, "exit")]);
+  if (!String(first).includes("ready")) process.exit(1);
+  env.DATABASE_URL = adminUrl = `postgresql://postgres:postgres@127.0.0.1:${port}/postgres?connection_limit=1&pgbouncer=true`;
+  env.PHOTO_STORE = "database";
+  env.SAMPLE_DATA = "1";
+}
+
+if (env.HOSTED || env.SAMPLE_DATA || mode === "start") {
   if (!env.DATABASE_URL) {
     console.error("No database. Add a PostgreSQL (Cloud SQL) database to this app, or set DATABASE_URL.");
     process.exit(1);
@@ -64,6 +77,7 @@ if (env.HOSTED || mode === "start") {
   }
 }
 
-const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", mode, "-H", "0.0.0.0"], { stdio: "inherit", env });
+const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", mode, ...(mode === "dev" ? ["--turbopack"] : []), "-H", "0.0.0.0"], { stdio: "inherit", env });
 for (const s of ["SIGTERM", "SIGINT"]) process.on(s, () => child.kill(s));
+process.on("exit", () => sampleDb?.kill());
 child.on("exit", (code) => process.exit(code ?? 0));
